@@ -1,0 +1,12 @@
+{
+  "name": "sseudam/village",
+  "description": "쓰담마을 방명록·숙소 예약",
+  "type": "project",
+  "require": {
+    "php": "^8.2",
+    "ext-pdo": "*",
+    "ext-pdo_pgsql": "*",
+    "ext-curl": "*",
+    "ext-mbstring": "*"
+  }
+}
