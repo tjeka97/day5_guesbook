@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "admin.html"
+        ],
+        "createdAt": "2026-12-12T06:40:25.622Z",
+        "reason": "Claude: only hit is .table-wrap scroll wrapper; th/td cells have 0.75rem padding"
+      }
+    ]
+  }
+}

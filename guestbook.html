@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>방명록 | 쓰담마을</title>
+  <meta name="description" content="쓰담마을 방명록. 궁금한 점을 남기면 AI 안내원 쓰담이가 답해 드려요.">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="/">쓰담마을</a>
+      <nav class="site-nav" aria-label="쓰담마을 메뉴">
+        <a href="guestbook.html" aria-current="page">방명록</a>
+        <a href="reserve.html">숙소 예약</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <img class="page-banner" src="images/full.png" alt="쓰담마을 솔숲 글램핑 전경" width="1040" height="320">
+    <div class="page-head">
+      <h1>방명록</h1>
+      <p>여행 전에 궁금한 점을 남겨 주세요. AI 안내원 쓰담이가 바로 답해 드려요.</p>
+    </div>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="write-title">
+        <h2 id="write-title">글 남기기</h2>
+        <form id="gb-form" novalidate>
+          <div class="field">
+            <label for="gb-name">이름</label>
+            <input id="gb-name" name="name" maxlength="20" autocomplete="nickname" required>
+          </div>
+          <div class="field">
+            <label for="gb-content">내용</label>
+            <textarea id="gb-content" name="content" maxlength="500" required
+                      placeholder="예) 주차할 곳이 있나요?"></textarea>
+            <div class="counter" id="gb-counter" aria-live="polite"></div>
+          </div>
+          <p class="notice warm small">전화번호나 주소 같은 개인정보는 적지 마세요. 글은 누구나 볼 수 있고, 답글은 AI가 만들어요.</p>
+          <button class="btn block" type="submit" id="gb-submit">남기기</button>
+          <div id="gb-msg" class="notice"></div>
+        </form>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <h2 id="list-title">남긴 글 <span class="muted small" id="gb-total"></span></h2>
+        <ul class="entries" id="gb-list" aria-live="polite"></ul>
+        <nav class="pager" aria-label="방명록 페이지">
+          <button class="btn ghost sm" type="button" id="gb-prev">이전</button>
+          <span id="gb-page" class="small muted"></span>
+          <button class="btn ghost sm" type="button" id="gb-next">다음</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">© 쓰담마을</footer>
+
+  <script src="js/app.js"></script>
+  <script>
+  (() => {
+    const form = document.getElementById('gb-form');
+    const list = document.getElementById('gb-list');
+    const msg = document.getElementById('gb-msg');
+    const submit = document.getElementById('gb-submit');
+    const prev = document.getElementById('gb-prev');
+    const next = document.getElementById('gb-next');
+    let page = 1, pages = 1;
+
+    SD.counter(form.elements.content, document.getElementById('gb-counter'));
+
+    function entry(item) {
+      const done = item.reply_status === 'done' && item.ai_reply;
+      return SD.el('li', { className: 'entry' },
+        SD.el('div', { className: 'entry-head' },
+          SD.el('span', { className: 'entry-name', text: item.name }),
+          SD.el('time', { className: 'entry-date', datetime: item.created_at, text: SD.dateTime(item.created_at) })),
+        SD.el('p', { className: 'entry-body', text: item.content }),
+        SD.el('div', { className: 'reply' + (done ? '' : ' waiting') },
+          SD.el('span', { className: 'avatar', 'aria-hidden': 'true', text: '쓰담' }),
+          SD.el('div', {},
+            SD.el('div', { className: 'reply-name', text: '쓰담이 (AI 안내원)' }),
+            SD.el('p', { className: 'reply-text', text: done ? item.ai_reply : '쓰담이가 곧 답할게요.' }))));
+    }
+
+    async function load(p) {
+      const d = await SD.api('api/guestbook.php?action=list&page=' + p);
+      list.replaceChildren();
+      if (!d.ok) { list.append(SD.el('li', { className: 'empty', text: d.error })); return; }
+      page = d.page; pages = d.pages;
+      document.getElementById('gb-total').textContent = d.total ? `${d.total}개` : '';
+      if (!d.items.length) list.append(SD.el('li', { className: 'empty', text: '아직 남긴 글이 없어요. 첫 글을 남겨 주세요!' }));
+      d.items.forEach(i => list.append(entry(i)));
+      document.getElementById('gb-page').textContent = `${page} / ${pages}`;
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+    }
+
+    prev.addEventListener('click', () => load(page - 1));
+    next.addEventListener('click', () => load(page + 1));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = form.elements.name.value.trim();
+      const content = form.elements.content.value.trim();
+      if (!name) { SD.markField(form, 'name'); return SD.say(msg, '이름을 적어 주세요.', 'error'); }
+      if (!content) { SD.markField(form, 'content'); return SD.say(msg, '내용을 적어 주세요.', 'error'); }
+      SD.markField(form, null);
+      SD.busy(submit, true, '쓰담이가 답을 쓰는 중…');
+      SD.say(msg, '');
+      const d = await SD.api('api/guestbook.php?action=create', { body: { name, content } });
+      SD.busy(submit, false);
+      if (!d.ok) { SD.markField(form, d.field); return SD.say(msg, d.error, 'error'); }
+      form.elements.content.value = '';
+      form.elements.content.dispatchEvent(new Event('input'));
+      SD.say(msg, d.item.reply_status === 'done'
+        ? '글을 남겼어요. 쓰담이가 답했어요!'
+        : '글을 남겼어요. 쓰담이가 지금 바빠서 조금 뒤에 답할게요.', 'ok');
+      await load(1);
+    });
+
+    load(1);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>솔숲 글램핑 예약 | 쓰담마을</title>
+  <meta name="description" content="쓰담마을 솔숲 글램핑. 회원가입 없이 예약하고 예약번호로 확인·취소하세요.">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="/">쓰담마을</a>
+      <nav class="site-nav" aria-label="쓰담마을 메뉴">
+        <a href="guestbook.html">방명록</a>
+        <a href="reserve.html" aria-current="page">숙소 예약</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="page-head">
+      <h1>솔숲 글램핑</h1>
+      <p>회원가입 없이 예약하고, 예약번호로 확인과 취소를 할 수 있어요.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- 숙소 안내 -->
+      <section class="stack" aria-labelledby="room-title">
+        <img class="room-photo" id="room-photo"
+             src="images/full.png"
+             alt="솔숲 글램핑 전경" width="1040" height="650">        <div class="card">
+          <h2 id="room-title">숙소 안내</h2>
+          <p id="room-desc" class="muted">불러오는 중…</p>
+          <dl class="facts">
+            <div class="fact"><dt>체크인</dt><dd>15:00</dd></div>
+            <div class="fact"><dt>체크아웃</dt><dd>11:00</dd></div>
+            <div class="fact"><dt>평일 (일~목)</dt><dd id="price-weekday">-</dd></div>
+            <div class="fact"><dt>주말 (금·토)</dt><dd id="price-weekend">-</dd></div>
+          </dl>
+          <p class="small muted" id="guest-rule"></p>
+          <p class="notice warm" id="payment-notice"></p>
+        </div>
+      </section>
+
+      <div class="stack">
+        <!-- 예약하기 -->
+        <section class="card" aria-labelledby="book-title" id="book-card">
+          <h2 id="book-title">예약하기</h2>
+          <form id="rv-form" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="rv-in">체크인</label>
+                <input id="rv-in" name="check_in" type="date" required>
+              </div>
+              <div class="field">
+                <label for="rv-out">체크아웃</label>
+                <input id="rv-out" name="check_out" type="date" required>
+              </div>
+            </div>
+            <div class="field" style="margin-top:1rem">
+              <span class="label">이미 예약된 기간</span>
+              <ul class="booked" id="booked"><li>불러오는 중…</li></ul>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="rv-guests">인원</label>
+                <select id="rv-guests" name="guests"></select>
+              </div>
+              <div class="field">
+                <label for="rv-name">이름</label>
+                <input id="rv-name" name="guest_name" maxlength="30" autocomplete="name" required>
+              </div>
+            </div>
+            <div class="field" style="margin-top:1rem">
+              <label for="rv-phone">연락처</label>
+              <input id="rv-phone" name="phone" type="tel" inputmode="tel" maxlength="20"
+                     autocomplete="tel" placeholder="010-1234-5678" required>
+              <span class="hint">예약을 확인하고 취소할 때 필요해요.</span>
+            </div>
+            <div class="field">
+              <label for="rv-request">요청사항 (선택)</label>
+              <textarea id="rv-request" name="request" maxlength="500"></textarea>
+            </div>
+            <label class="check">
+              <input type="checkbox" name="agree" required>
+              <span>예약 확인과 연락을 위해 이름과 연락처를 모으고, 이용 후 1년 동안 보관한 뒤 지우는 데 동의합니다.</span>
+            </label>
+            <div class="quote" aria-live="polite">
+              <span id="quote-text" class="muted">날짜를 고르면 금액이 보여요</span>
+              <strong id="quote-total"></strong>
+            </div>
+            <button class="btn block" type="submit" id="rv-submit" style="margin-top:1rem">예약하기</button>
+            <div id="rv-msg" class="notice"></div>
+          </form>
+          <div id="rv-done" hidden></div>
+        </section>
+
+        <!-- 예약 확인·취소 -->
+        <section class="card" aria-labelledby="lookup-title">
+          <h2 id="lookup-title">예약 확인 · 취소</h2>
+          <form id="lk-form" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="lk-code">예약번호</label>
+                <input id="lk-code" name="reservation_code" placeholder="SD-20261212-ABCD"
+                       autocapitalize="characters" spellcheck="false" required>
+              </div>
+              <div class="field">
+                <label for="lk-phone">연락처</label>
+                <input id="lk-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
+              </div>
+            </div>
+            <button class="btn ghost block" type="submit" id="lk-submit" style="margin-top:1rem">예약 확인하기</button>
+          </form>
+          <div id="lk-msg" class="notice"></div>
+          <div id="lk-result"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">© 쓰담마을</footer>
+
+  <script src="js/app.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const form = $('rv-form');
+    let room = null, ranges = [], cancelDays = 7, maxNights = 14;
+
+    // 그림이 없으면 숲색 배경만 남긴다
+    $('room-photo').addEventListener('error', e => { e.target.removeAttribute('src'); });
+
+    function quote() {
+      const ci = form.elements.check_in.value, co = form.elements.check_out.value;
+      const guests = Number(form.elements.guests.value);
+      if (!room || !ci || !co || co <= ci) { $('quote-text').textContent = '날짜를 고르면 금액이 보여요'; $('quote-total').textContent = ''; return; }
+      let total = 0, nights = 0;
+      const extra = Math.max(0, guests - room.base_guests) * room.price_extra;
+      for (let d = ci; d < co; d = SD.addDays(d, 1)) {
+        const [y, m, dd] = d.split('-').map(Number);
+        const dow = new Date(y, m - 1, dd).getDay(); // 5=금, 6=토
+        total += (dow === 5 || dow === 6 ? room.price_weekend : room.price_weekday) + extra;
+        nights++;
+      }
+      $('quote-text').textContent = `${nights}박 · ${guests}명 · 현장 결제`;
+      $('quote-total').textContent = SD.won(total);
+    }
+
+    function overlaps(ci, co) { return ranges.some(r => ci < r.check_out && co > r.check_in); }
+
+    async function loadBooked() {
+      const d = await SD.api('api/reserve.php?action=booked');
+      const ul = $('booked'); ul.replaceChildren();
+      ranges = d.ok ? d.ranges : [];
+      if (!d.ok) ul.append(SD.el('li', { text: '불러오지 못했어요' }));
+      else if (!ranges.length) ul.append(SD.el('li', { text: '없음, 모든 날짜가 비어 있어요' }));
+      else ranges.forEach(r => ul.append(SD.el('li', { text: `${SD.date(r.check_in)} ~ ${SD.date(r.check_out)}` })));
+    }
+
+    async function loadRoom() {
+      const d = await SD.api('api/reserve.php?action=room');
+      if (!d.ok) { $('room-desc').textContent = d.error; return; }
+      room = d.room; cancelDays = d.cancel_days; maxNights = d.max_nights;
+      $('room-desc').textContent = room.description;
+      $('price-weekday').textContent = SD.won(room.price_weekday);
+      $('price-weekend').textContent = SD.won(room.price_weekend);
+      $('guest-rule').textContent = `1박 요금 · 기준 ${room.base_guests}명, 최대 ${room.max_guests}명 · 기준보다 1명 늘 때마다 1박에 ${SD.won(room.price_extra)}`;
+      $('payment-notice').textContent = d.payment_notice;
+      const sel = form.elements.guests; sel.replaceChildren();
+      for (let i = 1; i <= room.max_guests; i++) sel.append(SD.el('option', { value: i, text: `${i}명`, selected: i === room.base_guests }));
+      const today = d.today || SD.today();
+      form.elements.check_in.min = today;
+      form.elements.check_in.max = SD.addDays(today, d.max_days_ahead);
+      form.elements.check_out.min = SD.addDays(today, 1);
+      quote();
+    }
+
+    form.elements.check_in.addEventListener('change', () => {
+      const ci = form.elements.check_in.value;
+      if (ci) {
+        form.elements.check_out.min = SD.addDays(ci, 1);
+        form.elements.check_out.max = SD.addDays(ci, maxNights);
+        if (!form.elements.check_out.value || form.elements.check_out.value <= ci) form.elements.check_out.value = SD.addDays(ci, 1);
+      }
+      quote();
+    });
+    ['check_out', 'guests'].forEach(n => form.elements[n].addEventListener('change', quote));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = form.elements, msg = $('rv-msg');
+      const body = {
+        check_in: f.check_in.value, check_out: f.check_out.value, guests: Number(f.guests.value),
+        guest_name: f.guest_name.value.trim(), phone: f.phone.value.trim(), request: f.request.value.trim(), agree: f.agree.checked,
+      };
+      const fail = (field, text) => { SD.markField(form, field); SD.say(msg, text, 'error'); };
+      if (!body.check_in || !body.check_out) return fail('check_in', '체크인과 체크아웃 날짜를 골라 주세요.');
+      if (body.check_out <= body.check_in) return fail('check_out', '체크아웃은 체크인 다음 날 이후여야 해요.');
+      if (overlaps(body.check_in, body.check_out)) return fail('check_in', '그 날짜에는 이미 예약이 있어요. 다른 날짜를 골라 주세요.');
+      if (!body.guest_name) return fail('guest_name', '이름을 적어 주세요.');
+      if (body.phone.replace(/\D/g, '').length < 9) return fail('phone', '연락처를 정확히 적어 주세요.');
+      if (!body.agree) return fail('agree', '개인정보 수집에 동의해 주세요.');
+      SD.markField(form, null);
+
+      const btn = $('rv-submit');
+      SD.busy(btn, true, '예약하는 중…');
+      const d = await SD.api('api/reserve.php?action=create', { body });
+      SD.busy(btn, false);
+      if (!d.ok) { if (d.status === 409) loadBooked(); return fail(d.field, d.error); }
+
+      const r = d.reservation;
+      form.hidden = true;
+      const done = $('rv-done');
+      done.hidden = false;
+      done.replaceChildren(
+        SD.el('p', { className: 'notice ok', role: 'status', text: '예약이 확정됐어요!' }),
+        SD.el('p', { text: '아래 예약번호를 꼭 적어 두세요. 확인하거나 취소할 때 필요해요.' }),
+        SD.el('div', { className: 'code-box', text: r.reservation_code }),
+        detail(r),
+        SD.el('button', { className: 'btn ghost block', type: 'button', text: '새 예약하기', onclick: () => location.reload() }));
+      done.querySelector('.code-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      loadBooked();
+    });
+
+    function detail(r) {
+      const rows = [
+        ['숙소', r.room_name],
+        ['날짜', `${SD.date(r.check_in)} ~ ${SD.date(r.check_out)}`],
+        ['인원', `${r.guests}명`],
+        ['이름', r.guest_name || '(보관 기간이 지나 지움)'],
+        ['연락처', r.phone || '-'],
+        ['금액', `${SD.won(r.total_price)} (현장 결제)`],
+        ['취소 가능', r.status === 'confirmed' ? `${r.cancel_deadline}까지` : '-'],
+      ];
+      if (r.request) rows.splice(5, 0, ['요청사항', r.request]);
+      const dl = SD.el('dl', { className: 'detail' });
+      rows.forEach(([k, v]) => dl.append(SD.el('dt', { text: k }), SD.el('dd', { text: v })));
+      return dl;
+    }
+
+    // 예약 확인 · 취소
+    const lk = $('lk-form');
+    lk.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { reservation_code: lk.elements.reservation_code.value.trim().toUpperCase(), phone: lk.elements.phone.value.trim() };
+      const msg = $('lk-msg'), out = $('lk-result');
+      out.replaceChildren();
+      if (!body.reservation_code || !body.phone) return SD.say(msg, '예약번호와 연락처를 모두 적어 주세요.', 'error');
+      const btn = $('lk-submit');
+      SD.busy(btn, true, '확인하는 중…');
+      const d = await SD.api('api/reserve.php?action=lookup', { body });
+      SD.busy(btn, false);
+      if (!d.ok) return SD.say(msg, d.error, 'error');
+      SD.say(msg, '');
+      showLookup(d.reservation, body);
+    });
+
+    function showLookup(r, creds) {
+      const out = $('lk-result');
+      const badge = r.status === 'confirmed'
+        ? SD.el('span', { className: 'badge ok', text: '예약 확정' })
+        : SD.el('span', { className: 'badge off', text: '취소됨' });
+      const parts = [SD.el('p', {}, badge, ' ', SD.el('strong', { text: r.reservation_code })), detail(r)];
+      if (r.can_cancel) {
+        const btn = SD.el('button', { className: 'btn danger block', type: 'button', text: '이 예약 취소하기' });
+        btn.addEventListener('click', async () => {
+          if (!confirm(`${SD.date(r.check_in)} 예약을 취소할까요? 취소하면 되돌릴 수 없어요.`)) return;
+          SD.busy(btn, true, '취소하는 중…');
+          const d = await SD.api('api/reserve.php?action=cancel', { body: creds });
+          SD.busy(btn, false);
+          if (!d.ok) return SD.say($('lk-msg'), d.error, 'error');
+          SD.say($('lk-msg'), '예약을 취소했어요.', 'ok');
+          showLookup(d.reservation, creds);
+          loadBooked();
+        });
+        parts.push(btn);
+      } else if (r.status === 'confirmed') {
+        parts.push(SD.el('p', { className: 'notice warm', text: `체크인 ${cancelDays}일 전이 지나 온라인으로 취소할 수 없어요. 관리자에게 문의해 주세요.` }));
+      }
+      out.replaceChildren(...parts);
+    }
+
+    loadRoom();
+    loadBooked();
+  })();
+  </script>
+</body>
+</html>
