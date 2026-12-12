@@ -135,11 +135,35 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
         $pdo->exec("SET TIME ZONE 'Asia/Seoul'");
+        ensure_schema($pdo);
     } catch (PDOException $e) {
         error_log('[sseudam] DB 연결 실패: ' . $e->getCode());
         json_error('DB에 연결할 수 없습니다.', 500);
     }
     return $pdo;
+}
+
+/**
+ * 표가 아직 없으면 schema.sql 을 한 번 실행한다.
+ * 호스팅에 SQL 콘솔이 없어서 첫 요청이 표를 만든다. schema.sql 은 여러 번 돌려도 안전하다.
+ */
+function ensure_schema(PDO $pdo): void
+{
+    if ($pdo->query("SELECT to_regclass('public.settings') IS NOT NULL")->fetchColumn()) {
+        return;
+    }
+    $pdo->exec('SELECT pg_advisory_lock(842001)');
+    try {
+        if (!$pdo->query("SELECT to_regclass('public.settings') IS NOT NULL")->fetchColumn()) {
+            $sql = file_get_contents(dirname(__DIR__) . '/schema.sql');
+            if ($sql === false) {
+                throw new RuntimeException('schema.sql 을 읽을 수 없습니다.');
+            }
+            $pdo->exec($sql);
+        }
+    } finally {
+        $pdo->exec('SELECT pg_advisory_unlock(842001)');
+    }
 }
 
 /** 처리하지 못한 DB 오류는 자세한 내용을 로그에만 남기고 일반 메시지로 답한다. */

@@ -1,0 +1,5 @@
+# 문서·스키마·설정 파일과 includes/ 는 밖에서 열 수 없게 막는다.
+<FilesMatch "\.(md|sql|json|lock)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(includes|\.impeccable|\.claude)(/|$)
